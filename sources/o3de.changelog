@@ -1,4 +1,19 @@
 %changelog
+* Mon Nov 30 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-141
+- Patch0030: Lua 5.4 compat for development and experimental builds.
+  Upstream o3de/o3de#20313 (Lua 5.5.1) made AzCore's Lua code 5.5-only,
+  but Fedora 44 and CentOS Stream 10 build against the system Lua 5.4.
+  Restores the two-argument lua_newstate, the Lua 5.4 registry slots and
+  LUA_GCSTEP in KiB there. Lua 5.5 builds are unchanged.
+- Patch0010 and Patch0011 now apply to stable, testing and
+  stabilization only. Patch0010 no longer applied to development, so
+  the 2026-11-22 and 2026-11-29 development builds failed in prep.
+- Development's zip library: fetch the v0.3.15 tag commit instead of
+  the pinned one, which kuba--/zip's rewritten history dropped from
+  its branches and tags, so a git clone no longer has it. The files
+  are the same.
+- No change to the patches in stable, testing or stabilization builds.
+
 * Tue Nov 24 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-140
 - Patch0028: Lua 5.5 runtime compat for system_lua builds (Fedora 45,
   rawhide). AzCore's fixed Lua registry slots were one too high on Lua

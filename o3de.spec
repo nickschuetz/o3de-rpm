@@ -443,7 +443,7 @@ Version:        %{stable_tag}^%{snapshot_date}git%{shortcommit}
 %else
 Version:        %{stable_tag}
 %endif
-Release:        140%{?dist}
+Release:        141%{?dist}
 Summary:        Open 3D Engine — real-time, multi-platform 3D engine
 
 License:        Apache-2.0 OR MIT
@@ -661,7 +661,10 @@ Patch0009:      0009-physx-pal-gate-poly2tri-on-system.patch
 # natively, so these shims are inert there AND need not apply -- which
 # also stops them breaking %%prep when an all-bundled branch (e.g. qt6)
 # reworks one of the patched files. See project_lua_5_5_newstate_break.md.
-%if %{with system_lua}
+# Not on development or experimental: o3de/o3de#20313 (2026-11-19) made that
+# source Lua 5.5-only, so 0010 rejects and 0011 is not needed. Patch0030
+# covers Lua 5.4 there.
+%if %{with system_lua} && (%{with stabilization} || %{without snapshot})
 
 # Lua 5.5 added a required third parameter to `lua_newstate` (a hash-seed
 # randomization parameter). Engine's ScriptContext.cpp:4359 still calls
@@ -982,6 +985,16 @@ Patch0028:      0028-azcore-script-lua-5-5-runtime-compat.patch
 # channels as Patch0027.
 %if %{with system_sqlite} && (%{with stabilization} || %{without snapshot})
 Patch0029:      0029-aztoolsframework-sqlite-accept-newer-system-library.patch
+%endif
+
+# Patch0030 -- the reverse of 0010 + 0028. Since o3de/o3de#20313 (Lua 5.5.1,
+# 2026-11-19) the development source only supports Lua 5.5: three-argument
+# lua_newstate with luaL_makeseed, fixed registry slots from
+# LUA_RIDX_LAST + 1 (the luaL_ref free list on 5.4), LUA_GCSTEP in bytes.
+# With system_lua, F44 and CS10 build against Lua 5.4. Guarded on
+# LUA_VERSION_NUM, so Lua 5.5 builds (F45, rawhide) are unchanged.
+%if %{with system_lua} && %{with snapshot} && %{without stabilization}
+Patch0030:      0030-azcore-script-lua-5-4-compat-for-development.patch
 %endif
 
 # Stage 1 system-library find modules. Copied into cmake/3rdParty/
@@ -1950,6 +1963,18 @@ if [ -f Code/3rdParty/cityhash/CMakeLists.txt ]; then
     cp %{SOURCE77} Code/3rdParty/cityhash/CMakeLists.txt
 fi
 %endif
+
+# Development's zip recipe (o3de/o3de#20287) pins a commit that
+# kuba--/zip's rewritten history left off every branch and tag. A normal
+# clone does not fetch it, so configure fails under
+# O3DE_FETCHCONTENT_FORCE_GIT (found 2026-11-30). 5f680055 is the v0.3.15
+# tag with the same git tree (17d3c64a). Only GIT_HASH changes; the URL and
+# its hash stay. Does nothing once upstream changes the pin, or on 26.10,
+# which has no such recipe.
+if [ -f Code/3rdParty/zip/CMakeLists.txt ]; then
+    sed -i 's/GIT_HASH "f57d98fbaa774c73de650fde16a9b5f8a92743ea"/GIT_HASH "5f68005531b1505129baa27de2dfbf26c0d4172a"/' \
+        Code/3rdParty/zip/CMakeLists.txt
+fi
 
 # ── BUILD ────────────────────────────────────────────────────────────────────
 %build
