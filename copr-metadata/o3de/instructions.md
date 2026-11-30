@@ -23,7 +23,7 @@ Earlier 26.10.0 builds: 2610.0-134 (2026-11-14) was built from `stabilization/26
 
 This channel tracks upstream's `main` branch. Each O3DE release lands on `main` and gets tagged there (the May 2026 release is `2605.0`; the October 2025 release line topped out at `2510.2`; 26.10 is `2610.0`, tagged 2026-11-20). Twice-yearly major release cadence plus occasional point releases. This is the channel for stable Fedora installs.
 
-**hellaenergy/o3de-stabilization** keeps building `stabilization/26100`; packaging fixes for 26.10 are tested there before they reach this channel. It moves to the next release's stabilization branch when that is cut. For dev-tip / bleeding-edge builds from `o3de/development`, use **hellaenergy/o3de-development**.
+Packaging fixes for released versions, including 26.10, are tested in [hellaenergy/o3de-testing](https://copr.fedorainfracloud.org/coprs/hellaenergy/o3de-testing/) before they reach this channel. **hellaenergy/o3de-stabilization** is for validating the next release before it ships. It still carries the last 26.10 build from before 140 and moves to the next release's stabilization branch when that is cut. For dev-tip / bleeding-edge builds from `o3de/development`, use **hellaenergy/o3de-development**.
 
 The `o3de-dependencies` repo auto-enables alongside this one. `o3de2610-devel` is part of the install line above on purpose. It carries the engine's static libraries, and every project build links its launchers against them (`AzGameFramework`, `Launcher.Static`), so Project Manager cannot build a project without it. The main package also Recommends it, but naming it explicitly keeps it installed where weak dependencies are off (containers, Toolbox/distrobox, minimal images, `install_weak_deps=False`).
 
