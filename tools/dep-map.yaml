@@ -168,7 +168,10 @@ ignore_engine_packages:
 bundling_exception:
   # Notes per entry (kept above each item since the tiny YAML loader
   # doesn't strip inline `#` comments):
-  # OpenSSL: Stage 4 -- EOL 1.1.1t needs upstream migration to 3.x.
+  # OpenSSL: Stage 4 -- a bundled static copy on every line, whatever the
+  # version; Fedora wants the system library. stabilization/26100 and 26.10.0
+  # pin 1.1.1t (EOL 2023-09-11); development pins 3.6.3 since o3de/o3de#20260
+  # (2026-11-16). No upstream system-OpenSSL option.
   - OpenSSL
   # openimageio-opencolorio: Stage 2b -- blocked on Stage 3 Python
   # migration (Python C Module ABI must match editor's embedded Python).
