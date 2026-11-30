@@ -3,13 +3,9 @@ Enable + install:
     sudo dnf copr enable hellaenergy/o3de-testing
     sudo dnf install o3de2610 o3de2610-devel
 
-**What is in testing now (2610.0-140, since 2026-11-24):** three fixes on top of the stable 2610.0-138, soaking before promotion to [hellaenergy/o3de](https://copr.fedorainfracloud.org/coprs/hellaenergy/o3de/):
+**What is in testing now:** nothing ahead of stable. 2610.0-140 (Script Canvas fix for Lua 5.5 on Fedora 45, SQLite version check, Editor window frame) soaked here from 2026-11-24 and was promoted to [hellaenergy/o3de](https://copr.fedorainfracloud.org/coprs/hellaenergy/o3de/) on 2026-11-25. Both channels carry the same `o3de2610` 2610.0-140 build until the next fix lands here.
 
-- **Script Canvas crash on Fedora 45 fixed.** Fedora 45 ships Lua 5.5 (so does Rawhide; the fix applies there too, but was only tested on Fedora 45), which moved the Lua registry layout by one slot. On 138 any Script Canvas graph crashes the Editor when you enter game mode, and the log shows "Table reference should match 5 but is instead 4!". 140 carries the upstream fix ([o3de/o3de#20313](https://github.com/o3de/o3de/pull/20313)) for Lua 5.5 only; Fedora 44 and CentOS Stream 10 (Lua 5.4) are unchanged.
-- **No more Asset Processor "Startup Errors" dialog after a SQLite update.** The engine required the system SQLite to be exactly the version it was built against, so a routine Fedora SQLite update (Fedora 45 moved to 3.54.1) triggered the dialog. 140 accepts the same or a newer SQLite.
-- **The main Editor window gets a normal window frame** from the window manager (title bar, edge resize, tiling).
-
-The 26.05 line (`o3de2605` 2605.0-95) is still here and identical to stable.
+The 26.05 line (`o3de2605` 2605.0-95) is also identical to stable.
 
 **CentOS Stream 10:** enable CRB and EPEL 10 before installing. They provide libraries the engine needs (assimp, google-benchmark, libunwind, poly2tri); without them `dnf` stops with "nothing provides" errors for those. COPR's own EPEL setting only applies while building the packages, not on your machine.
 
