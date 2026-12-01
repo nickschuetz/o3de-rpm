@@ -119,11 +119,13 @@ SWAPS=(
     "openexr:libOpenEXR-3_[0-9]+[.]so[.][0-9]+:ImfApplyLut:0"
     "poly2tri:libpoly2tri[.]so[.]1[.]0:_ZN3p2t12SweepContext12GetTrianglesEv:0"
     # googlebenchmark: activated 2026-05-11 in experimental (build 10444166 GREEN).
-    # SONAME libbenchmark.so.1. Sample symbol is benchmark::Initialize, but
+    # SONAME is libbenchmark.so.1 on F44 and F45, but libbenchmark.so.1.10.0
+    # on rawhide (google-benchmark 1.10.0-2.fc46, seen 2026-11-30), so the
+    # whole version is wildcarded. Sample symbol is benchmark::Initialize, but
     # the 1.9.x ABI added a help-callback function pointer parameter, so the
     # mangled name is the 4-arg form (not the 1.7.x 2-arg form):
     # benchmark::Initialize(int*, char**, void(*)()).
-    "googlebenchmark:libbenchmark[.]so[.]1:_ZN9benchmark10InitializeEPiPPcPFvvE:0"
+    "googlebenchmark:libbenchmark[.]so[.][0-9]+([.][0-9]+)*:_ZN9benchmark10InitializeEPiPPcPFvvE:0"
     # mcpp (Stage 2 library-link swap; promoted to stabilization 2026-05-14).
     # Linked into Gems/Atom/Asset/Shader/Code (Preprocessor.cpp consumes
     # mcpp_lib_main / mcpp_set_out_func / mcpp_set_report_include_callback).
