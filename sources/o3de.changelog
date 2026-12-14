@@ -1,4 +1,12 @@
 %changelog
+* Mon Dec 14 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-142
+- The -devel subpackage now lists the static archives that sit
+  directly in lib/Linux/profile/ at build time, instead of a fixed
+  glob. Upstream o3de/o3de#20401 moved recastnavigation in-tree, which
+  left that folder with no archives on development, so the 2026-12-13
+  development build failed while packaging on all four chroots.
+- Stable, testing and stabilization builds package the same files.
+
 * Mon Nov 30 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-141
 - Patch0030: Lua 5.4 compat for development and experimental builds.
   Upstream o3de/o3de#20313 (Lua 5.5.1) made AzCore's Lua code 5.5-only,

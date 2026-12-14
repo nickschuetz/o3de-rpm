@@ -443,7 +443,7 @@ Version:        %{stable_tag}^%{snapshot_date}git%{shortcommit}
 %else
 Version:        %{stable_tag}
 %endif
-Release:        141%{?dist}
+Release:        142%{?dist}
 Summary:        Open 3D Engine — real-time, multi-platform 3D engine
 
 License:        Apache-2.0 OR MIT
@@ -2651,6 +2651,25 @@ for o3de_plugin in libqjpeg.so libqtiff.so; do
 done
 %endif
 
+# ── Top-level profile static archives ────────────────────────────────────────
+# Static archives directly in lib/Linux/profile/ (not Default/) go to
+# %%{name}-devel. Which ones exist depends on the engine ref: development
+# shipped only the five Recast/Detour archives there until o3de/o3de#20401
+# (2026-12-11) moved recastnavigation in-tree, after which none were left and
+# the old fixed glob failed %%files on every chroot (COPR build 11484254,
+# development d42f9c5). List what is actually installed so the devel files
+# and the main package's excludes both match it, even when it is empty.
+# rpm rejects an empty "%%files -f" list, so each list also carries the
+# Default/*.a glob, which always matches (verified with a toy package on
+# rpm 4.19, 6.0 and 6.1, with and without top-level archives).
+o3de_profile_lib=%{o3de_install_prefix}/lib/Linux/profile
+find %{buildroot}${o3de_profile_lib} -maxdepth 1 \( -type f -o -type l \) -name '*.a' \
+    -printf "${o3de_profile_lib}/%%f\n" | sort > %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list
+echo "top-level profile archives for -devel: $(wc -l < %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list)"
+echo "${o3de_profile_lib}/Default/*.a" >> %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list
+sed 's/^/%%exclude /' %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list \
+    > %{_builddir}/%{o3de_source_dir}/o3de-main-profile-archive-excludes.list
+
 # ── Per-build file timestamps ────────────────────────────────────────────────
 # Keep this the LAST step of %%install. Every packaged file gets one timestamp
 # that is nonzero, different for every version-release, and not newer than
@@ -2712,7 +2731,7 @@ appstream-util validate-relax --nonet \
     %{buildroot}%{_metainfodir}/%{o3de_pkgname}.metainfo.xml
 
 # ── FILES ────────────────────────────────────────────────────────────────────
-%files
+%files -f o3de-main-profile-archive-excludes.list
 %license LICENSE.txt LICENSE_APACHE2.TXT LICENSE_MIT.TXT
 %doc README.md CODE_OF_CONDUCT.md CONTRIBUTING.md
 %{o3de_install_prefix}
@@ -2739,8 +2758,10 @@ appstream-util validate-relax --nonet \
 #     line off on the 26.10 base (o3de_base_2610): the 26100-based
 #     stabilization packages carry no lib64/ (checked 2026-10-21), so
 #     listing it on a 2610.x release build would fail %%files.
-%exclude %{o3de_install_prefix}/lib/Linux/profile/*.a
-%exclude %{o3de_install_prefix}/lib/Linux/profile/Default/*.a
+# The first two are excluded and packaged in -devel through lists
+# written in %%install, because the top-level set varies by engine ref
+# and can be empty (development after o3de/o3de#20401); see "Top-level
+# profile static archives" there.
 %if !%{o3de_base_2610}
 %exclude %{o3de_install_prefix}/lib64
 %endif
@@ -2783,9 +2804,7 @@ appstream-util validate-relax --nonet \
 %{o3de_install_prefix}/lib/Linux/debug
 %endif
 
-%files devel
-%{o3de_install_prefix}/lib/Linux/profile/*.a
-%{o3de_install_prefix}/lib/Linux/profile/Default/*.a
+%files devel -f o3de-devel-profile-archives.list
 %if !%{o3de_base_2610}
 %{o3de_install_prefix}/lib64
 %endif
