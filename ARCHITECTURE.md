@@ -45,7 +45,7 @@ flowchart TB
     end
 
     subgraph INSTALL["Installed layout (RPMs produced)"]
-        MAIN["o3deNNNN package (e.g. o3de2605, o3de2610)<br/>/opt/O3DE/&lt;DISPLAY_VERSION&gt;/ (CORE + DEFAULT + profile binaries)<br/>/usr/bin/o3deNNNN + per-major .desktop + metainfo + icons + SBOM<br/>Recommends: o3deNNNN-devel + project-build *-devel<br/>+ system_X-devel + wayland-devel (qt6 lines)<br/>Recommends: cmake (not Requires)<br/>Suggests: ros-lyrical-o3de-gem-deps (26.10+)"]
+        MAIN["o3deNNNN package (e.g. o3de2605, o3de2610)<br/>/opt/O3DE/&lt;DISPLAY_VERSION&gt;/ (CORE + DEFAULT + profile binaries)<br/>/usr/bin/o3deNNNN + per-major .desktop + metainfo + icons + SBOM<br/>no soname provides from /opt/O3DE (private, RPATH),<br/>no requires on libraries it ships itself (2610.0-143)<br/>Recommends: o3deNNNN-devel + project-build *-devel<br/>+ system_X-devel + wayland-devel (qt6 lines)<br/>Recommends: cmake (not Requires)<br/>Suggests: ros-lyrical-o3de-gem-deps (26.10+)"]
         DEVELPKG["o3deNNNN-devel subpackage<br/>(always produced; needed by every project build:<br/>launchers link AZ::AzGameFramework / AZ::Launcher.Static)<br/>/opt/O3DE/&lt;DISPLAY_VERSION&gt;/lib/Linux/profile/{,Default/}*.a<br/>(top-level set listed at build time; empty on development)<br/>/opt/O3DE/&lt;DISPLAY_VERSION&gt;/lib64/ (Recast/Detour; 26.05 line only)<br/>Requires: o3deNNNN = same NVR<br/>+ the swaps' -devel packages (2610.0-125)"]
         DBGPKG["o3deNNNN-debug subpackage<br/>(only when --with debug)<br/>/opt/O3DE/&lt;DISPLAY_VERSION&gt;/bin/Linux/debug/"]
         DBG -->|no| MAIN

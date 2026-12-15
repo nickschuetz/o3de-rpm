@@ -6,6 +6,8 @@ For each entry: name, version O3DE bundles, license, what's in Fedora today, sta
 
 Categories below match `FEDORA_ROADMAP.md` stages.
 
+**Bundled libraries stay private to the engine.** Everything under `/opt/O3DE/<version>` is loaded through RPATH, so since 2610.0-143 the spec stops rpm from advertising any of it as a system library (`__provides_exclude_from` on the install prefix) and drops requires on libraries the package ships itself (a SONAME list written in `%install`). Before that, rpm advertised every bundled soname, Qt, PySide, shiboken, libpython3.10, libGLX and libOpenGL included, so dnf could satisfy unrelated packages with the engine: on 2026-12-14 a `dnf install` that included cmake in a fedora:44 container pulled in o3de2610 for cmake-gui's Qt.
+
 ---
 
 ## Restricted (cannot be packaged for COPR or Fedora)

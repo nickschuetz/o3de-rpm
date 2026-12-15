@@ -1,4 +1,14 @@
 %changelog
+* Tue Dec 15 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-143
+- Stop advertising the engine's private libraries as system libraries.
+  rpm listed every shared library under /opt/O3DE as a provide,
+  including the bundled Qt, PySide, shiboken, libpython3.10, libGLX and
+  libOpenGL, so dnf could use the engine to satisfy unrelated packages:
+  a cmake install in a fedora:44 container pulled in o3de2610 for
+  cmake-gui's Qt. Provides under the install prefix are now filtered,
+  and so are requires on any library the package ships itself.
+- Applies to every channel, and to 26.05 builds (bundled Qt5).
+
 * Mon Dec 14 2026 Nick Schuetz <nschuetz@redhat.com> - 2610.0-142
 - The -devel subpackage now lists the static archives that sit
   directly in lib/Linux/profile/ at build time, instead of a fixed

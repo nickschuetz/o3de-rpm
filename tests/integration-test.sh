@@ -105,6 +105,24 @@ rpm -V "$O3DE_PKGNAME" --nofiles >/dev/null 2>&1 && \
 LIC=$(rpm -q --qf '%{LICENSE}' "$O3DE_PKGNAME")
 [ "$LIC" = "Apache-2.0 OR MIT" ] && ok "license: $LIC" || nope "license" "expected 'Apache-2.0 OR MIT', got '$LIC'"
 
+# The engine's shared libraries are private (RPATH). Before 2610.0-143 rpm
+# advertised all of them as system sonames, bundled Qt included, so dnf
+# could satisfy unrelated packages (cmake-gui, KDE, libglvnd users) with
+# the engine. Enforce only for packages built after the fix (2026-12-15
+# 16:00 UTC); older ones are reported as skipped. Wildcard match, so no
+# soname is pinned here.
+so_provides=$(rpm -q --provides "$O3DE_PKGNAME" 2>/dev/null | grep -c '\.so' || true)
+self_requires=$(rpm -q --requires "$O3DE_PKGNAME" 2>/dev/null \
+    | grep -cE '^lib(Qt[56][A-Za-z]*|pyside[26]\.abi3|shiboken[26]\.abi3|python3\.[0-9]+|AzCore|AzFramework|EditorLib)\.so' || true)
+pkg_buildtime=$(rpm -q --qf '%{BUILDTIME}' "$O3DE_PKGNAME" 2>/dev/null)
+if [ "$so_provides" -eq 0 ] && [ "$self_requires" -eq 0 ]; then
+    ok "no private engine library is advertised or required as a system library"
+elif [ "${pkg_buildtime:-0}" -ge 1797350400 ]; then
+    nope "private engine libraries" "$so_provides .so provides and $self_requires requires on bundled libraries; dnf can use the engine to satisfy other packages"
+else
+    skipped "private engine libraries" "$so_provides .so provides; package predates the provides filter (2610.0-143)"
+fi
+
 # ── Tier 2: install integrity ────────────────────────────────────────────────
 printf "$HEADER" "Tier 2: installed file integrity"
 

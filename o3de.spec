@@ -416,6 +416,30 @@
 %global __requires_exclude ^libclang-1[0-9]\\.so.*|^libtinfo\\.so\\.6.*
 %endif
 
+# Libraries under the install prefix are private to the engine: binaries
+# find them through RPATH, and no other package may depend on them. Before
+# 2610.0-143 rpm advertised every one as a system soname (354 provides on
+# 2610.0-140), including the bundled Qt, PySide, shiboken, libpython3.10,
+# libGLX and libOpenGL. dnf then used the engine to satisfy unrelated
+# packages: on 2026-12-14 a fedora:44 container installing cmake pulled
+# in the whole o3de2610 for cmake-gui's Qt, and on a Fedora 45 workstation
+# dnf counted about 170 installed Qt, KDE and libglvnd packages as needing
+# o3de2610. Stop advertising them.
+%global __provides_exclude_from ^%{o3de_install_prefix}/.*$
+# Without those provides, every require on a library the package ships
+# itself must go too, or nothing could satisfy it: engine modules
+# (libAzCore.so, libEditorLib.so, ...), and the bundled Qt, whose
+# Qt_6_PRIVATE_API symbol version Fedora's Qt does not export. Fedora
+# would otherwise also be asked for libpython3.10, libGLX and libOpenGL,
+# which the engine loads from its own directory. The set changes between
+# snapshots, so %%install writes it as a regex (every SONAME under the
+# prefix) and this %%define, unlike %%global, is only expanded when rpm
+# generates dependencies, after %%install. Toy-tested 2026-12-15 on rpm
+# 4.19 (CS10), 6.0 (F44) and 6.1 (F45).
+%global o3de_base_requires_exclude %{__requires_exclude}
+%define o3de_private_sonames %{_builddir}/%{o3de_source_dir}/o3de-private-sonames.regex
+%define __requires_exclude %{o3de_base_requires_exclude}|%(cat %{o3de_private_sonames} 2>/dev/null || echo '^$')
+
 Name:           %{o3de_pkgname}
 %if %{with snapshot}
 %if %{with stabilization}
@@ -443,7 +467,7 @@ Version:        %{stable_tag}^%{snapshot_date}git%{shortcommit}
 %else
 Version:        %{stable_tag}
 %endif
-Release:        142%{?dist}
+Release:        143%{?dist}
 Summary:        Open 3D Engine — real-time, multi-platform 3D engine
 
 License:        Apache-2.0 OR MIT
@@ -2669,6 +2693,25 @@ echo "top-level profile archives for -devel: $(wc -l < %{_builddir}/%{o3de_sourc
 echo "${o3de_profile_lib}/Default/*.a" >> %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list
 sed 's/^/%%exclude /' %{_builddir}/%{o3de_source_dir}/o3de-devel-profile-archives.list \
     > %{_builddir}/%{o3de_source_dir}/o3de-main-profile-archive-excludes.list
+
+# ── Private shared libraries ─────────────────────────────────────────────────
+# Every library under the prefix is private (see __provides_exclude_from
+# near the top). Write the regex that __requires_exclude reads after
+# %%install: one alternative per SONAME and per lib*.so* file name, so a
+# require such as "libAzCore.so()(64bit)" or "libGLX.so.0()(64bit)" is
+# dropped while system libraries (libc, libvulkan, ...) are kept.
+{
+    find %{buildroot}%{o3de_install_prefix} -type f -name '*.so*' -print0 \
+        | xargs -0 -r readelf -d 2>/dev/null | sed -nE 's/.*\(SONAME\).*\[(.*)\]/\1/p'
+    find %{buildroot}%{o3de_install_prefix} \( -type f -o -type l \) -name 'lib*.so*' -printf '%%f\n'
+} | sort -u > %{_builddir}/%{o3de_source_dir}/o3de-private-sonames.txt
+echo "private shared library names: $(wc -l < %{_builddir}/%{o3de_source_dir}/o3de-private-sonames.txt)"
+if [ ! -s %{_builddir}/%{o3de_source_dir}/o3de-private-sonames.txt ]; then
+    echo "ERROR: no shared libraries found under %{o3de_install_prefix}" >&2
+    exit 1
+fi
+sed 's/[.+]/\\&/g' %{_builddir}/%{o3de_source_dir}/o3de-private-sonames.txt \
+    | paste -sd'|' | sed 's/^/^(/; s/$/)\\(/' > %{o3de_private_sonames}
 
 # ── Per-build file timestamps ────────────────────────────────────────────────
 # Keep this the LAST step of %%install. Every packaged file gets one timestamp
