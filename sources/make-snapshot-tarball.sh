@@ -16,7 +16,7 @@
 #   make-snapshot-tarball.sh [ref]                 # ref defaults to stabilization/26100
 #   make-snapshot-tarball.sh stabilization/26100   # next-release branch (recommended)
 #   make-snapshot-tarball.sh development           # bleeding-edge HEAD
-#   make-snapshot-tarball.sh <commit-sha>          # pinned commit
+#   make-snapshot-tarball.sh <commit-sha>          # pinned commit (full 40-character hash)
 #
 # Output: o3de-<full-commit-sha>.tar.gz in $PWD, plus prints the values to
 # paste into o3de.spec (snapshot_commit / snapshot_date / sha256).
@@ -40,7 +40,16 @@ WORK="$(mktemp -d -p "$SNAPSHOT_TMP")"
 trap 'rm -rf "$WORK"' EXIT
 
 echo ">> cloning $REPO_URL @ $REF"
-git -C "$WORK" clone --depth 1 --branch "$REF" "$REPO_URL" o3de
+if [[ "$REF" =~ ^[0-9a-f]{40}$ ]]; then
+    # clone --branch takes only branch and tag names, so fetch a pinned
+    # commit by its full hash instead.
+    git init -q "$WORK/o3de"
+    git -C "$WORK/o3de" remote add origin "$REPO_URL"
+    git -C "$WORK/o3de" fetch -q --depth 1 origin "$REF"
+    git -C "$WORK/o3de" checkout -q FETCH_HEAD
+else
+    git -C "$WORK" clone --depth 1 --branch "$REF" "$REPO_URL" o3de
+fi
 
 pushd "$WORK/o3de" >/dev/null
 COMMIT="$(git rev-parse HEAD)"

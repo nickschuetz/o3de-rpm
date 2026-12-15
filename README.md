@@ -132,7 +132,7 @@ Both paths use `--with snapshot` under the hood; the project split is a publishi
 cd sources
 ./make-snapshot-tarball.sh stabilization/26100   # next-release branch → o3de-stabilization
 # ./make-snapshot-tarball.sh development          # bleeding-edge          → o3de-development
-# ./make-snapshot-tarball.sh <commit-sha>         # any specific ref       → dedicated COPR project
+# ./make-snapshot-tarball.sh <commit-sha>         # full 40-char hash      → dedicated COPR project
 cd ..
 
 # 2. Paste the printed snapshot_commit / snapshot_date / snapshot_sha256
