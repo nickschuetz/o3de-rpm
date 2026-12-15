@@ -1,0 +1,87 @@
+name: check-development-build
+
+# Turns red when the newest hellaenergy/o3de-development COPR build failed.
+#
+# snapshot-development.yml submits its build with --nowait and goes green as
+# soon as COPR accepts it, because the build itself takes 5-6 hours, close to
+# GitHub's 6-hour job limit. So a COPR build that failed later never showed up
+# anywhere: 11374591 (2026-11-22), 11405934 (2026-11-29) and 11484254
+# (2026-12-13) all failed behind green workflow runs. This check reads the
+# COPR API once a day instead of waiting on the build.
+#
+# Scheduled runs fail only for a build that ended in the last 26 hours, so
+# each failure turns one run red instead of every run until the next good
+# build (26, not 24, so a late cron tick cannot skip one). A build still
+# running 12 hours after submit also fails the run (8-hour build limit plus
+# queue time). A manual run reports the newest build whatever its age. Builds
+# started by hand with `make copr-development` are checked the same way.
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the newest o3de-development build
+        env:
+          COPR_API: https://copr.fedorainfracloud.org/api_3
+          OWNER: hellaenergy
+          PROJECT: o3de-development
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          get() { curl -fsSL --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 10 "$1"; }
+
+          if ! builds=$(get "$COPR_API/build/list?ownername=$OWNER&projectname=$PROJECT&limit=1&order=id&order_type=DESC"); then
+            echo "::warning::could not read the COPR build list; nothing checked"
+            exit 0
+          fi
+          id=$(jq -r '.items[0].id // empty' <<<"$builds")
+          if [ -z "$id" ]; then
+            echo "::warning::$OWNER/$PROJECT has no builds"
+            exit 0
+          fi
+          state=$(jq -r '.items[0].state' <<<"$builds")
+          submitted=$(jq -r '.items[0].submitted_on // 0' <<<"$builds")
+          ended=$(jq -r '.items[0].ended_on // 0' <<<"$builds")
+          srpm=$(jq -r '.items[0].source_package.url // "" | split("/") | last' <<<"$builds")
+          now=$(date +%s)
+          url="https://copr.fedorainfracloud.org/coprs/$OWNER/$PROJECT/build/$id/"
+
+          chroots=$(get "$COPR_API/build-chroot/list?build_id=$id" \
+            | jq -r '[.items[] | "\(.name)=\(.state)"] | join(" ")' || echo "(chroot states unavailable)")
+          echo "build $id: $state"
+          echo "source: ${srpm:-unknown}"
+          echo "chroots: $chroots"
+          echo "$url"
+
+          case "$state" in
+            succeeded)
+              echo "::notice::$PROJECT build $id succeeded"
+              ;;
+            failed|canceled)
+              age=$(( now - ended ))
+              if [ "$MANUAL" = "true" ] || [ "$age" -le $(( 26 * 3600 )) ]; then
+                echo "::error::$PROJECT build $id $state ($chroots). $url"
+                exit 1
+              fi
+              echo "::notice::build $id $state more than 26 hours ago; already reported"
+              ;;
+            *)
+              age=$(( now - submitted ))
+              if [ "$age" -gt $(( 12 * 3600 )) ]; then
+                echo "::error::$PROJECT build $id is still $state after $(( age / 3600 )) hours. $url"
+                exit 1
+              fi
+              echo "::notice::build $id is $state ($(( age / 60 )) minutes since submit)"
+              ;;
+          esac

@@ -30,7 +30,8 @@ o3de-rpm/
 │   ├── lint.yml                                       #   spec parse, rpmlint, validators
 │   ├── test-installed.yml                             #   integration tests against RPM URL (4h cron)
 │   ├── check-deps-drift.yml                           #   weekly dep-pin drift report (Monday 06UTC)
-│   └── snapshot-development.yml                       #   weekly dev-tip rebuild into o3de-development (Sunday 06UTC)
+│   ├── snapshot-development.yml                       #   weekly dev-tip rebuild into o3de-development (Sunday 06UTC)
+│   └── check-development-build.yml                    #   daily: red if the newest o3de-development build failed
 ├── tests/                                             # post-install test suite
 │   ├── README.md                                      #   tier breakdown + community usage
 │   ├── integration-test.sh                            #   tiers 1-5 against installed RPM
@@ -122,7 +123,7 @@ The bare `rpmbuild` above builds with every 3rdParty package bundled. `make rpm`
 The spec's `--with snapshot` mode builds from any git ref of `o3de/o3de` instead of an upstream-tagged release tarball. **Which COPR project the resulting RPM lands in depends on the git ref**, not on the rpm mode:
 
 - **`stabilization/<release>`** (currently `stabilization/26100`, the 26.10 pre-release branch cut 2026-08-11, the default `REF`) → `hellaenergy/o3de-stabilization`. Active during the upstream stabilization window (~4 weeks per release cycle); dormant between cycles. Invoke with `make srpm-stabilization` / `make copr-stabilization`. Because 26100 was cut from development tip, `srpm-stabilization` now also sets `--with development_snapshot` so the dev-aligned carry-patches retire (see Patches).
-- **`development`** → `hellaenergy/o3de-development` (auto-refreshed weekly Sunday 06:00 UTC via `.github/workflows/snapshot-development.yml`; the workflow dedups against the last successful build so quiet weeks skip). Manual fires: `make copr-development` locally, or workflow_dispatch from the Actions tab with the optional `force` input to bypass dedup.
+- **`development`** → `hellaenergy/o3de-development` (auto-refreshed weekly Sunday 06:00 UTC via `.github/workflows/snapshot-development.yml`; the workflow dedups against the last successful build so quiet weeks skip). Manual fires: `make copr-development` locally, or workflow_dispatch from the Actions tab with the optional `force` input to bypass dedup. The weekly workflow only submits the build, so it stays green when the COPR build later fails; `.github/workflows/check-development-build.yml` checks the newest build daily at 12:00 UTC and goes red when it failed or is still running 12 hours after submit.
 - **arbitrary other ref** (e.g. a one-off feature branch or a release candidate under test) → dedicated COPR project per branch. Build locally with `make srpm-snapshot-ref REF=<other>` and `copr-cli build` directly.
 
 Both paths use `--with snapshot` under the hood; the project split is a publishing-channel choice, not a build-mode choice. See the bullets at the top of this README for the upstream-branch distinction. o3de-rpm itself is single-branch (`main`); the channel a build lands in is chosen by its bconds and the upstream engine ref it targets, not by a packaging-repo branch.
